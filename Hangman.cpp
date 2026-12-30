@@ -5,6 +5,7 @@
 #include <chrono>
 #include <thread>
 #include <cstdlib>
+#include <iterator>
 
 
 
@@ -28,34 +29,34 @@ void Sleepy(int Time)
 }
 
 // Capitalize all letters in string
-std::string MakeUp(std::string Input)
+void MakeUp(std::string::iterator InputBegin, std::string::iterator InputEnd)
 {
-    transform(Input.begin(), Input.end(), Input.begin(), ::toupper);
-    return Input;
+    transform(InputBegin, InputEnd, InputBegin, ::toupper);
+}
+// Alternate function to capitalize
+void MakeUp(std::string& Word)
+{
+	MakeUp(Word.begin(), Word.end());
 }
 
 // Print error message and get new input
 std::string Invalid(std::string Input)
 {
-    std::cout << "\n" << "Input was invalid, please type valid input" << "\n" << std::endl;
+    std::cout << "\n" << Input << " was invalid, please type valid input" << "\n" << std::endl;
     std::getline (std::cin, Input);
     std::cout << std::endl;
-    Input = MakeUp(Input);
+    MakeUp(Input.begin(), Input.end());
     return Input;
 }
 
 // Check if Master input any letters
-bool HasAlpha(std::string Answer)
+bool HasAlpha(const std::string& Answer)
 {
-    for (char i: Answer)
+    for (const char i: Answer)
     {
         if (i >= 'A' && i <= 'Z')
         {
             return true;
-        }
-        else
-        {
-            continue;
         }
     }
     return false;
@@ -66,7 +67,7 @@ char GetLet()
 {
     std::string NewChar;
     std::getline (std::cin, NewChar);
-    NewChar = MakeUp(NewChar);
+    MakeUp(NewChar.begin(), NewChar.end());
     while (NewChar.empty() || !(NewChar[0] >= 'A' && NewChar[0] <= 'Z'))
     {
         NewChar = Invalid(NewChar);
@@ -80,10 +81,10 @@ char GetLet()
 }
 
 // Print letters that haven't been guessed
-void AlphaLeft(std::string Guesses)
+void AlphaLeft(const std::string& Guesses)
 {
     std::string Alphabet = "A B C D E F G H I J K L M N O P Q R S T U V W X Y Z";
-    for (char i: Guesses)
+    for (const char i: Guesses)
     {
         if (Alphabet.find(i) != std::string::npos)
         {
@@ -101,10 +102,11 @@ void ChanceUsed(bool WoF, int Tries)
     {
         Losing = "HANGMAN";
     }
-    if (WoF)
+    else
     {
         Losing = "WHEELOFFORTUNE";
     }
+    // Print letters from losing guesses array
     for (int i = 0; i < Tries; i++)
     {
        std::cout << Losing[i];
@@ -117,10 +119,10 @@ void ChanceUsed(bool WoF, int Tries)
 }
 
 // Create initial string of blank letters
-std::string MakeBlanks(std::string Answer)
+std::string MakeBlanks(const std::string& Answer)
 {
     std::string Blanks;
-    for (char i: Answer)
+    for (const char i: Answer)
     {
         if(i >= 'A' && i <= 'Z')
         {
@@ -135,20 +137,19 @@ std::string MakeBlanks(std::string Answer)
 }
 
 // Fill in blanks with correct letters
-std::string FillBlanks(char Letter, std::string Answer, std::string Blanks)
+void FillBlanks(char Letter, const std::string& Answer, std::string::iterator BlanksBegin)
 {
-    for (auto i = 0; i < static_cast<int>(Answer.size()); i++)
+    for (int i = 0; i < static_cast<int>(Answer.size()); i++)
     {
         if(Answer[i] == Letter)
         {
-            Blanks[i] = Letter;
+            *std::next(BlanksBegin, i) = Letter;
         }
     }
-    return Blanks;
 }
 
 // Display current game data for player
-void DisplayAll(std::string Blanks, std::string Guesses, bool WoF, int Tries)
+void DisplayAll(const std::string& Blanks, const std::string& Guesses, bool WoF, int Tries)
 {
     ClearAll();
     AlphaLeft(Guesses);
@@ -158,14 +159,14 @@ void DisplayAll(std::string Blanks, std::string Guesses, bool WoF, int Tries)
 }
 
 // Automatically fill some blanks first turn
-std::pair<std::string, std::string> GetHelp(std::string Answer, std::string Guesses, std::string Blanks)
+void GetHelp(const std::string& Answer, std::string& Guesses, std::string::iterator BlanksBegin)
 {
     std::string Choice;
     std::string Consonant = "RSTLN";
     std::string Vowel = "AEIOU";
     std::cout << "\n" << "Choose 'CONSONANT' or 'VOWEL'" << "\n" << std::endl;
     std::getline(std::cin, Choice);
-    Choice = MakeUp(Choice);
+    MakeUp(Choice.begin(), Choice.end());
     while (Choice[0] != 'C' && Choice[0] != 'V')
     {
         Choice = Invalid(Choice);
@@ -174,16 +175,15 @@ std::pair<std::string, std::string> GetHelp(std::string Answer, std::string Gues
     {
         Choice = "RSTLN";
     }
-    if (Choice[0] == 'V')
+    else if (Choice[0] == 'V')
     {
         Choice = "AEIOU";
     }
     for (char i: Choice)
     {
         Guesses.push_back(i);
-        Blanks = FillBlanks(i, Answer, Blanks);
+        FillBlanks(i, Answer, BlanksBegin);
     }
-    return std::make_pair(Guesses, Blanks);
 }
 
 
@@ -201,9 +201,9 @@ bool Hangman()
     int Max = 0;
     int Tries = 0;
 
-    std::cout << "Master, enter your chosen word or phrase:" << "\n" << std::endl;
+    std::cout << "Master, enter your chosen word or phrase:" << "\n" << "\n";
     std::getline (std::cin, Answer);
-    Answer = MakeUp(Answer);
+    MakeUp(Answer.begin(), Answer.end());
     while (Answer.empty() || !HasAlpha(Answer))
     {
         Answer = Invalid(Answer);
@@ -215,9 +215,9 @@ bool Hangman()
     Sleepy(3);
     ClearAll();
 
-    std::cout << "Player, choose game mode: type 'NORMAL' or 'FORTUNE'" << "\n" << std::endl;
+    std::cout << "Player, choose game mode: type 'NORMAL' or 'FORTUNE'" << "\n" << "\n";
     std::getline (std::cin, Mode);
-    Mode = MakeUp(Mode);
+    MakeUp(Mode.begin(), Mode.end());
     while ((Mode[0] != 'N') && (Mode[0] != 'F'))
     {
         Mode = Invalid(Mode);
@@ -227,53 +227,67 @@ bool Hangman()
         Mode = "NORMAL";
         Max = 7;
     }
-    if (Mode[0] == 'F')
+    else if (Mode[0] == 'F')
     {
         Mode = "FORTUNE";
         Max = 14;
         WoF = true;
     }
     std::cout << "\n" << "You chose: " << Mode << "\n";
-    std::cout << "You get " << Max << " attempts" << "\n" << std::endl;
+    std::cout << "You get " << Max << " attempts" << "\n" << "\n";
     std::cout << "Note that if you enter more than one letter," << "\n";
-    std::cout << "only the first letter will be your guess" << std::endl;
+    std::cout << "only the first letter will be your guess" << "\n";
     std::cout << "\n" << "Type 'HELP' for help on first turn only" << std::endl;
     Sleepy(7);
     ClearAll();
 
     std::cout << Blanks << "\n" << std::endl;
 
-    while (Tries <= Max)
+    while (Tries < Max)
     {
         DisplayAll(Blanks, Guesses, WoF, Tries);
         Letter = GetLet();
-
-        if (Tries == 0 && Letter == '?')
+        // Check if guesses have been made before offering Help
+        if (Letter == '?')
         {
-            std::pair <std::string, std::string> Autofill = GetHelp(Answer, Guesses, Blanks);
-            Guesses = Autofill.first;
-            Blanks = Autofill.second;
-            Tries += 5;
-            DisplayAll(Blanks, Guesses, WoF, Tries);
+            if (Guesses.empty())
+            {
+                GetHelp(Answer, Guesses, Blanks.begin());
+                Tries += 5;
+
+                    if (Blanks == Answer)
+                    {
+                        DisplayAll(Blanks, Guesses, WoF, Tries);
+                        std::cout << Answer << " is the correct answer!" << "\n";
+                        return true;
+                    }
+            }
+            else
+            {
+                std::cout << "'HELP' is only available on the first turn" << std::endl;
+                Sleepy(2);
+            }
             continue;
         }
-
-        while (Guesses.find(Letter) != std::string::npos)
+        // Check if letter has already been guessed
+        if (Guesses.find(Letter) != std::string::npos)
         {
             std::cout << "Please enter a new letter" << "\n";
-            Letter = GetLet();
+            Sleepy(2);
+            continue;
         }
-
+        // Record the new guess
         Guesses.push_back(Letter);
-
+        // Score the guess
         if (Answer.find(Letter) != std::string::npos)
         {
-            Blanks = FillBlanks(Letter, Answer, Blanks);
+            FillBlanks(Letter, Answer, Blanks.begin());
         }
         else
         {
             Tries++;
         }
+        // Check for victory
         if (Blanks == Answer)
         {
             DisplayAll(Blanks, Guesses, WoF, Tries);
@@ -281,7 +295,7 @@ bool Hangman()
             return true;
         }
     }
-
+    // Display failure
     if (Blanks != Answer)
     {
         DisplayAll(Blanks, Guesses, WoF, Tries);
@@ -301,17 +315,17 @@ bool Game()
     std::cout << "\n";
     if (Results)
     {
-        std::cout << "\n" << "YOU WON" << "\n" << std::endl;
+        std::cout << "\n" << "YOU WON" << "\n" << "\n";
     }
     else
     {
-        std::cout << "\n" << "YOU LOST" << "\n" << std::endl;
+        std::cout << "\n" << "YOU LOST" << "\n" << "\n";
     }
 
-    std::cout << "Do you want to play again: type 'YES' or 'NO'" << "\n" << std::endl;
+    std::cout << "Do you want to play again: type 'YES' or 'NO'" << "\n" << "\n";
     std::string Replay;
     std::getline (std::cin, Replay);
-    Replay = MakeUp(Replay);
+    MakeUp(Replay.begin(), Replay.end());
     while ((Replay[0] != 'Y') && (Replay[0] != 'N'))
     {
         Replay = Invalid(Replay);
@@ -321,7 +335,7 @@ bool Game()
         std::cout << std::endl;
         return true;
     }
-    if (Replay[0] == 'N')
+    else if (Replay[0] == 'N')
     {
         std::cout << std::endl;
         return false;
